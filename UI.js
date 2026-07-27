@@ -176,6 +176,8 @@ function constructMotorMenu(motorName){
     
     let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 60).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60))
 
+    let titleChangeTextBox = new textArea(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, marginSpacing).setSize(newMotorMenu.bounds.w-marginSpacing*2, 40));
+
     let newMotorSave = new valueSave(motorName);
     motorValueSaves.push(newMotorSave);
 
@@ -241,6 +243,17 @@ function constructMotorMenu(motorName){
         listOfConfigVariables.addElement(newLable2);
     }
 
+    titleChangeTextBox.textInput.style('text-align', 'center');
+    titleChangeTextBox.textInput.style('font-size', '30px');
+    titleChangeTextBox.textInput.style('color', `rgba(${curColors.contrast})`);
+    titleChangeTextBox.textInput.style('background-color', `rgba(${curColors.primary})`);
+    titleChangeTextBox.textInput.value(`${motorName}`);
+
+    titleChangeTextBox.onUpdate(() => {
+        newMotorMenu.name = titleChangeTextBox.value();
+        motorScrollBar.selectionList.elements[motorScrollBar.tabs.indexOf(newMotorMenu)].lable = titleChangeTextBox.value();
+    });
+
     // combine all elements to one menu
 
     logMenu.addElement(listOfLogVariables);
@@ -258,6 +271,7 @@ function constructMotorMenu(motorName){
 
     newMotorMenu.addElement(configOrLogScrollBar);
     newMotorMenu.addElement(removeButton);
+    newMotorMenu.addElement(titleChangeTextBox);
     return newMotorMenu;
 }
 
