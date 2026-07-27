@@ -34,8 +34,7 @@ let saveSubsystemFilesButton;
 let motorValueSaves = [];
 let constantSave;
 
-//let goofyahfont;
-
+/**Define fundemental UI elements */
 function initializeUI(){
     //global values
     curColors = new colorScheme([50, 50, 50], [60, 60, 60], [ 255,103,31], [120, 120, 120]);
@@ -48,6 +47,7 @@ function initializeUI(){
     constantSave = new valueSave("Constants");
 
     constantsMenu.addElement(constantList);
+
     // define add constant menu
     addConstantMenu = new menu(new bounds(width/2-width/10, height/2-height/10, width/5, height/5));
     submitConstantButton = new button(new bounds(width/2 - width/40, height/2 + height/10 + marginSpacing, width/20, height/18), "Add Constant");
@@ -74,6 +74,7 @@ function initializeUI(){
         let nameArea = new textArea(new bounds(30, 10, 50, 20));
         let valueArea = new textArea(new bounds(85, 10, 25, 20));
 
+        // create new UI elements according to the values from the new constant menu
         nameArea.textInput.value(constantNameBox.textInput.value());
         valueArea.textInput.value(constantValueBox.textInput.value());
 
@@ -153,8 +154,16 @@ function initializeUI(){
     });
 }
 
+/**
+ * Create a new motor menu
+ * @param {*} motorName the name of the motor that is being created
+ * @returns {menu} the new created menu
+ */
 function constructMotorMenu(motorName){
+    
     numMotors ++;
+
+    // define basic UI elements
     let newMotorMenu = new menu(motorMenu.bounds.copyDimensions().addPosition(marginSpacing, 120).addSize(-marginSpacing*2, -(120 + marginSpacing)), motorName);
 
     let logMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Logged Variables");
@@ -170,6 +179,7 @@ function constructMotorMenu(motorName){
     let newMotorSave = new valueSave(motorName);
     motorValueSaves.push(newMotorSave);
 
+    // populate logged variables menu
     for(let i = 0; i < allMotorLogVariables.length; i++){
         let newLable = new lable(new bounds(0, 0, 50, 30), allMotorLogVariables[i]);
         let newCheckbox = new checkbox(new bounds(40, 0, 10, 30));
@@ -180,6 +190,7 @@ function constructMotorMenu(motorName){
         listOfLogVariables.addElement(newLable);
     }
 
+    // populate config variables menu (text boxes)
     for(let i = 0; i < valuedMotorConfigVariables.length; i++){
         let newLable = new lable(new bounds(0, 0, 50, 40), valuedMotorConfigVariables[i]);
         let newTextArea = new textArea(new bounds(39, 0, 10, 30));
@@ -194,6 +205,7 @@ function constructMotorMenu(motorName){
         listOfConfigVariables.addElement(newLable);
     }
     
+    // populate config variables menu (Regular Checkbox)
     for(let i = 0; i < booleanMotorConfigVariables.length; i++){
         let newLable = new lable(new bounds(0, 0, 50, 30), booleanMotorConfigVariables[i]);
         let newCheckbox = new checkbox(new bounds(40, 0, 10, 30));
@@ -204,6 +216,7 @@ function constructMotorMenu(motorName){
         listOfConfigVariables.addElement(newLable);
     }
 
+    // populate config variables menu (Checkbox that toggles other checkboxes, mutualy excluisive)
     for(let i = 0; i < exclusiveMotorConfigVariables.length; i++){
         let newLable1 = new lable(new bounds(0, 0, 50, 30), exclusiveMotorConfigVariables[i][0]);
         let newLable2 = new lable(new bounds(0, 0, 50, 30), exclusiveMotorConfigVariables[i][1]);
@@ -228,6 +241,8 @@ function constructMotorMenu(motorName){
         listOfConfigVariables.addElement(newLable2);
     }
 
+    // combine all elements to one menu
+
     logMenu.addElement(listOfLogVariables);
     configMenu.addElement(listOfConfigVariables);
 
@@ -246,11 +261,22 @@ function constructMotorMenu(motorName){
     return newMotorMenu;
 }
 
+/**Class to store relevant values under a provided name and key */
 class valueSave{
+    /**
+     * Creates an instance of valueSave
+     * @param {string} name The name to associate with this saved value collection
+     */
     constructor(name){
         this.name = name;
         this.values = [];
     }
+
+    /**
+     * Update or insert a value under a specific key
+     * @param {string} key The key associated with the value
+     * @param {*} value The value to save
+     */
     updateValue(key, value){
         let keyAlreadyExists = false;
         for(let v of this.values){
@@ -261,6 +287,12 @@ class valueSave{
         }
         if(!keyAlreadyExists) this.values.push([key, value]);
     }
+
+    /**
+     * Get a previously saved value by key
+     * @param {string} key The key to retrieve
+     * @returns {*} The saved value or undefined if it does not exist
+     */
     getValue(key){
         for(let v of this.values){
             if(v[0] == key) return v[1];
@@ -270,7 +302,15 @@ class valueSave{
     }
 }
 
+/**Class to store the primary, secondary, contrast, and outline colors */
 class colorScheme{
+    /**
+     * Creates an instance of colorScheme
+     * @param {number[]} primary The primary color values
+     * @param {number[]} secondary The secondary color values
+     * @param {number[]} contrast The contrast color values
+     * @param {number[]} outline The outline color values
+     */
     constructor(primary, secondary, contrast, outline){
         this.primary = primary;
         this.secondary = secondary;
@@ -279,7 +319,15 @@ class colorScheme{
     }
 }
 
+/**Class to represent a rectangular bounds object */
 class bounds{
+    /**
+     * Creates an instance of bounds
+     * @param {number} x The x position
+     * @param {number} y The y position
+     * @param {number} w The width
+     * @param {number} h The height
+     */
     constructor(x, y, w, h){
         this.x = x;
         this.y = y;
@@ -290,6 +338,13 @@ class bounds{
         this.followers = [];
         this.follower = undefined;
     }
+    
+    /**
+     * Set the position of the bounds
+     * @param {number} x The new x position
+     * @param {number} y The new y position
+     * @returns {bounds} This bounds instance
+     */
     setPosition(x, y){
         this.x = x;
         this.y = y;
@@ -300,6 +355,13 @@ class bounds{
         this.maxY = this.y + this.h;    
         return this;
     }
+    
+    /**
+     * Set the size of the bounds
+     * @param {number} w The new width
+     * @param {number} h The new height
+     * @returns {bounds} This bounds instance
+     */
     setSize(w, h){
         for(let f of this.followers){
             f.updateRelativeSize(w, h);
@@ -310,35 +372,90 @@ class bounds{
         this.maxY = this.y + this.h;
         return this;
     }
+    
+    /**
+     * Add to the current position
+     * @param {number} x The amount to add to x
+     * @param {number} y The amount to add to y
+     * @returns {bounds} This bounds instance
+     */
     addPosition(x, y){
         this.setPosition(this.x + x, this.y + y);
         return this;
     }
+
+    /**
+     * Add to the current size
+     * @param {number} w The amount to add to width
+     * @param {number} h The amount to add to height
+     * @returns {bounds} This bounds instance
+     */
     addSize(w, h){
         this.setSize(this.w + w, this.h + h);
         return this;
     }
+    
+    /**
+     * Add a follower bounds object that tracks this bounds
+     * @param {bounds} bounds The bounds object to add as a follower
+     * @returns {bounds} This bounds instance
+     */
     addFollower(bounds){
         this.followers.push(new boundsFollower(bounds, this));
         return this;
     }
+    
+    /**
+     * Create a new follower bounds object with an offset
+     * @param {number} offsetX The x offset from this bounds
+     * @param {number} offsetY The y offset from this bounds
+     * @param {number} w The width of the new follower bounds
+     * @param {number} h The height of the new follower bounds
+     * @returns {bounds} The created follower bounds
+     */
     createFollower(offsetX, offsetY, w, h){
         let newBounds = new bounds(this.x + offsetX, this.y + offsetY, w, h);
         this.addFollower(newBounds);
         return newBounds;
     }
+    
+    /**
+     * Copy the current dimensions into a new bounds object
+     * @returns {bounds} A new bounds object with the same dimensions
+     */
     copyDimensions(){
         return new bounds(this.x, this.y, this.w, this.h);
     }
+    
+    /**
+     * Check if this bounds is completely within another bounds
+     * @param {bounds} bounds The bounds to compare with
+     * @returns {boolean} Whether this bounds is fully contained
+     */
     isCompletelyWithin(bounds){
         return (this.x > bounds.x && this.maxX < bounds.maxX && this.y > bounds.y && this.maxY < bounds.maxY);
     }
+    
+    /**
+     * Check if this bounds overlaps another bounds
+     * @param {bounds} bounds The bounds to compare with
+     * @returns {boolean} Whether the bounds intersect
+     */
     isPartiallyWithin(bounds){
         return (this.x < bounds.maxX && this.maxX > bounds.x && this.y < bounds.maxY && this.maxY > bounds.y);
     }
+    
+    /**
+     * Create an empty bounds object
+     * @returns {bounds} An empty bounds object
+     */
     empty(){
         return new bounds(0, 0, 0, 0);
     }
+    
+    /**
+     * Draw the bounds outline for debugging
+     */
     drawOutline(){
         push();
         noFill();
@@ -346,6 +463,12 @@ class bounds{
         rect(this.x, this.y, this.w, this.h);
         pop();
     }
+    
+    /**
+     * Estimate the largest text size that fits within the bounds for a given string
+     * @param {string} string The string to measure
+     * @returns {number} The max text size that fits
+     */
     getMaxTextSizeForString(string){
         if(string.length <= 0) return 8;
 
@@ -354,7 +477,13 @@ class bounds{
     }
 }
 
+/**Class to link one bounds object to another so it follows its position and size changes */
 class boundsFollower{
+    /**
+     * Creates an instance of boundsFollower
+     * @param {bounds} bounds The bounds object to follow
+     * @param {bounds} boundsToFollow The bounds object that should be followed
+     */
     constructor(bounds, boundsToFollow){
         this.bounds = bounds;
         this.boundsToFollow = boundsToFollow;
@@ -362,6 +491,12 @@ class boundsFollower{
         this.offsetY = this.bounds.y - this.boundsToFollow.y;
         this.bounds.follower = this;
     }
+
+    /**
+     * Update the follower size based on the followed bounds size
+     * @param {number} newW The new width of the followed bounds
+     * @param {number} newH The new height of the followed bounds
+     */
     updateRelativeSize(newW, newH){
         this.wScale = newW / this.boundsToFollow.w;
         this.hScale = newH / this.boundsToFollow.h;
@@ -372,15 +507,29 @@ class boundsFollower{
         this.bounds.setSize(this.bounds.w * this.wScale, this.bounds.h * this.hScale)
         this.bounds.setPosition(this.boundsToFollow.x + this.offsetX, this.boundsToFollow.y + this.offsetY)
     }
+
+    /**
+     * Update the follower position based on the followed bounds position
+     * @param {number} newX The new x position of the followed bounds
+     * @param {number} newY The new y position of the followed bounds
+     */
     updateRelativePosition(newX, newY){
         this.bounds.x = newX + this.offsetX;
         this.bounds.y = newY + this.offsetY;
     }
 }
 
+/**Class to animate a bounds object over time */
 class boundsAnimation{
     static linear=0;
 
+    /**
+     * Creates an instance of boundsAnimation
+     * @param {bounds} bounds The bounds object to animate
+     * @param {bounds} targetBounds The target bounds
+     * @param {number} durationSeconds The animation duration in seconds
+     * @param {*} easing The easing function or mode to use
+     */
     constructor(bounds, targetBounds, durationSeconds, easing){
         this.bounds = bounds;
         this.targetBounds = targetBounds;
@@ -388,6 +537,8 @@ class boundsAnimation{
         this.easing = easing;
         this.isFinished = false;
     }
+
+    /** Run the animation for one frame*/
     runAnimation(){
         switch(this.easing){
             case linear:
@@ -409,6 +560,7 @@ class boundsAnimation{
     }
 }
 
+/**Base class for UI elements that can be shown, hidden, and bound to other elements */
 class element{
     static left=0;
     static right=1;
@@ -416,6 +568,10 @@ class element{
     static down=3;
     static allEllements = [];
 
+    /**
+     * Creates an instance of element
+     * @param {bounds} bounds The bounds of the element
+     */
     constructor(bounds){
         this.extendedBounds = bounds;
         this.bounds = bounds;
@@ -424,25 +580,49 @@ class element{
         this.boundElements = [];
         element.allEllements.push(this);
     }
+    
+    /**
+     * Show the element and any bound elements
+     */
     show(){
         this.isVisible = true;
         for(let e of this.boundElements){
             e.show();
         }
     }
+
+    /**
+     * Hide the element and any bound elements
+     */
     hide(){
         this.isVisible = false;
         for(let e of this.boundElements){
             e.hide();
         }
     }
+
+    /**
+     * Bind this element to a bounds object
+     * @param {bounds} bounds The bounds object to follow
+     */
     bindToBounds(bounds){
         bounds.addFollower(this.bounds);
     }
+
+    /**
+     * Bind this element to another element so it follows that element's bounds
+     * @param {element} element The element to bind to
+     */
     bindToElement(element){
         element.bounds.addFollower(this.bounds);
         element.boundElements.push(this);
     }
+
+    /**
+     * Minimize the element in a given direction
+     * @param {number} direction The direction to minimize toward
+     * @returns {boundsAnimation} The created animation object
+     */
     minmize(direction){
         this.extendedBounds = this.bounds;
         let targetBounds = this.bounds.copyDimensions;
@@ -466,13 +646,22 @@ class element{
         this.currentAnimation = newAnimation;
         return newAnimation;
     }
+
+    /**
+     * Maximize the element back to its extended bounds
+     * @returns {boundsAnimation} The created animation object
+     */
     maximize(){
         let targetBounds = this.extendedBounds.copyDimensions;
         let newAnimation = new boundsAnimation(this.bounds, targetBounds, 0.5, boundsAnimation.linear);
         this.currentAnimation = newAnimation;
         this.show();
         return newAnimation;
-    }        
+    }     
+
+    /**
+     * Draw the element and run any active animation
+     */   
     draw(){
         if(this.currentAnimation != undefined){
             this.currentAnimation.runAnimation();
@@ -483,6 +672,10 @@ class element{
             }
         }
     }
+
+    /**
+     * Draw all visible elements
+     */
     static updateAllElements(){
         for(let e of element.allEllements){
             if(e.isVisible == true) e.draw();
@@ -490,16 +683,31 @@ class element{
     }
 }
 
+/**Class to represent a menu container with a title and child elements */
 class menu extends element{
+    /**
+     * Creates an instance of menu
+     * @param {bounds} bounds The bounds of the menu
+     * @param {string} lable The menu title label
+     */
     constructor(bounds, lable=""){
         super(bounds);
         this.elements = [];
         this.lable = lable;
     }
+    
+    /**
+     * Add an element to the menu
+     * @param {element} element The element to add
+     */
     addElement(element){
         element.bindToElement(this);
         this.elements.push(element);
     }
+
+    /**
+     * Draw the menu background and title
+     */
     draw(){
         super.draw();
         fill(curColors.primary);
@@ -514,16 +722,31 @@ class menu extends element{
     }
 }
 
+/**Class to represent a clickable button */
 class button extends element{
+    /**
+     * Creates an instance of button
+     * @param {bounds} bounds The bounds of the button
+     * @param {string} text The button label
+     */
     constructor(bounds, text){
         super(bounds);
         this.lable = text;
         this.callbacks = [];
         this.hasBeenPressed = false;
     }
+
+    /**
+     * Register a callback to run when the button is pressed
+     * @param {Function} callback The callback to invoke
+     */
     onPress(callback){
         this.callbacks.push(callback);
     }
+
+    /**
+     * Draw the button and handle press interaction
+     */
     draw(){
         super.draw();
         fill(curColors.primary);
@@ -552,7 +775,12 @@ class button extends element{
     }
 }
 
+/**Class to represent a text input field */
 class textArea extends element{
+    /**
+     * Creates an instance of textArea
+     * @param {bounds} bounds The bounds of the text area
+     */
     constructor(bounds){
         super(bounds);
         this.textInput = createInput();
@@ -560,9 +788,18 @@ class textArea extends element{
         this.textInput.size(this.bounds.w, this.bounds.h);
         this.onUpdateCalls = [];
     }
+
+    /**
+     * Register a callback to run when the text changes
+     * @param {Function} callback The callback to invoke
+     */
     onUpdate(callback){
         this.onUpdateCalls.push(callback);
     }
+
+    /**
+     * Draw the text area and update its input position and size
+     */
     draw(){
         super.draw();
         this.textInput.position(this.bounds.x, this.bounds.y);
@@ -571,20 +808,38 @@ class textArea extends element{
             callback();
         }
     }
+
+    /**
+     * Get the current input value
+     * @returns {string} The current text value
+     */
     value(){
         return this.textInput.value();
     }
+
+    /**
+     * Show the text area input element
+     */
     show(){
         super.show();
         this.textInput.show();
     }
+
+    /**
+     * Hide the text area input element
+     */
     hide(){
         super.hide();
         this.textInput.hide();
     }
 }
 
+/**Class to represent a toggle checkbox */
 class checkbox extends element{
+    /**
+     * Creates an instance of checkbox
+     * @param {bounds} bounds The bounds of the checkbox
+     */
     constructor(bounds){
         super(bounds)
         this.bounds = bounds;
@@ -593,48 +848,94 @@ class checkbox extends element{
         this.button.onPress(() => this.toggle())
         this.isSelected = false;
     }
+
+    /**
+     * Toggle the checkbox state
+     */
     toggle(){
         this.isSelected = !this.isSelected;
         if(this.isSelected) this.text = "[X]";
         else this.text = "[  ]";
     }
+
+    /**
+     * Set the checkbox state explicitly
+     * @param {boolean} value The new checked state
+     */
     setValue(value){
         this.isSelected = value;
         if(this.isSelected) this.text = "[X]";
         else this.text = "[  ]";
     }
+
+    /**
+     * Make this checkbox mutually exclusive with another checkbox
+     * @param {checkbox} checkbox The other checkbox to pair with
+     */
     makeExclusive(checkbox){
         this.button.onPress(()=> checkbox.toggle());
         checkbox.button.onPress(()=> this.toggle());
         this.setValue(true);
     }
+
+    /**
+     * Get the current checkbox state
+     * @returns {boolean} Whether the checkbox is selected
+     */
     value(){
         return this.isSelected;
     }
+
+    /**
+     * Draw the checkbox button and update its label
+     */
     draw(){
         super.draw();
         this.button.lable = this.text;
     }
+
+    /**
+     * Show the checkbox
+     */
     show(){
         super.show();
         this.button.show();
     }
+
+    /**
+     * Hide the checkbox
+     */
     hide(){
         super.hide();
         this.button.hide();
     }
 }
 
+/**Class to display a label within a bounds area */
 class lable extends element{
+    /**
+     * Creates an instance of lable
+     * @param {bounds} bounds The bounds of the label
+     * @param {string} lable The label text
+     */
     constructor(bounds, lable){
         super(bounds);
         this.bounds = bounds;
         this.lable = lable;
         this.lableGetter = undefined;
     }
+
+    /**
+     * Set a getter function that provides the label text dynamically
+     * @param {Function} getter The getter function
+     */
     setLableGetter(getter){
         this.lableGetter = getter;
     }
+
+    /**
+     * Draw the label
+     */
     draw(){
         super.draw();
         fill(curColors.primary);
@@ -653,10 +954,17 @@ class lable extends element{
     }
 }
 
+/**Class to manage a scrollable list of UI elements */
 class scrollingList extends element{
     static scrollHorizontal=0;
     static scrollVertical=1;
 
+    /**
+     * Creates an instance of scrollingList
+     * @param {bounds} bounds The bounds of the list
+     * @param {element[]} elements The elements to include
+     * @param {number} scrollDirection The direction of scrolling
+     */
     constructor(bounds, elements=[], scrollDirection=scrollingList.scrollHorizontal){
         super(bounds);
         this.elements = elements;
@@ -666,6 +974,9 @@ class scrollingList extends element{
             e.bindToElement(this);
         }
     }
+    /**
+     * Update the element bounds positions based on the current scroll position
+     */
     updateElementBounds(){
         let totalWidth = 0;
         for(let i = 0; i < this.scrollPosition; i++){
@@ -701,26 +1012,50 @@ class scrollingList extends element{
             }
         }
     }
+
+    /**
+     * Remove an element from the list
+     * @param {number} index The index of the element to remove
+     */
     removeElement(index){
         this.elements[index].hide()
         this.elements.splice(index, 1);
         this.updateElementBounds();
     }
+
+    /**
+     * Add an element to the list
+     * @param {element} element The element to add
+     */
     addElement(element){
         this.elements.push(element);
         element.bindToElement(this);
         this.updateElementBounds();
     }
+    
+    /**
+     * Scroll the list forward by a given amount
+     * @param {number} amount The number of items to scroll
+     */
     scrollForward(amount){
         this.scrollPosition += int(amount);
         this.scrollPosition = constrain(this.scrollPosition, 0, this.elements.length-1)
         this.updateElementBounds();
     }
+
+    /**
+     * Scroll the list backward by a given amount
+     * @param {number} amount The number of items to scroll
+     */
     scrollBackward(amount){
         this.scrollPosition -= int(amount);
         this.scrollPosition = constrain(this.scrollPosition, 0, this.elements.length-1)
         this.updateElementBounds();
     }
+
+    /**
+     * Draw the scrolling list background and handle mouse wheel scrolling
+     */
     draw(){
         super.draw();
         fill(curColors.secondary);
@@ -733,7 +1068,12 @@ class scrollingList extends element{
     }
 }
 
+/**Class to manage a horizontal tab bar that switches between menus */
 class tabScrollBar extends element{
+    /**
+     * Creates an instance of tabScrollBar
+     * @param {bounds} bounds The bounds of the tab bar
+     */
     constructor(bounds){
         super(bounds);
         this.tabs = [];
@@ -741,6 +1081,11 @@ class tabScrollBar extends element{
         this.selectionList.bindToElement(this);
         this.currentTab = 0;
     }
+
+    /**
+     * Add a tab and its associated menu
+     * @param {menu} menu The menu to add as a tab
+     */
     addTab(menu){
         let newButton = new button(new bounds(0, 0, 0, 0), menu.lable);
         newButton.onPress(() => this.setCurrentTab(this.selectionList.elements.indexOf(newButton)));
@@ -751,6 +1096,11 @@ class tabScrollBar extends element{
 
         menu.hide();
     }
+
+    /**
+     * Remove a tab by index
+     * @param {number} index The index of the tab to remove
+     */
     removeTab(index){
         this.selectionList.removeElement(index)
         this.tabs.splice(index, 1);
@@ -758,6 +1108,11 @@ class tabScrollBar extends element{
         if(this.currentTab < 0) this.currentTab = 0;
         this.tabs[this.currentTab].show();
     }
+
+    /**
+     * Select the current tab by index
+     * @param {number} index The tab index to select
+     */
     setCurrentTab(index){
         if(index < 0 || index > this.tabs.length){console.error("Index Out Of Bounds In Set Current Tab"); return;}
         if(this.tabs.length == 0) return;
@@ -765,6 +1120,10 @@ class tabScrollBar extends element{
         this.currentTab = index;
         this.tabs[this.currentTab].show();
     }
+
+    /**
+     * Show the tab bar and the currently selected tab
+     */
     show(){
         this.isVisible = true;
         this.selectionList.show();

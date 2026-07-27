@@ -1,8 +1,10 @@
 class fileManager{
+    /**
+     * Saves the Constants, Class, IO, Sim, and Real files to downloads
+     * @param {Subsystem} subsystem the subsystem object that is being saved 
+    */
     static saveAllFiles(subsystem){
         // folder path / subsytemConstants.java
-        /*
-        */
         saveStrings([this.getClassString(subsystem)], `${subsystem.name}`, "java");
         saveStrings([this.getConstantsString(subsystem)], `${subsystem.name}Constants`, "java");
         saveStrings([this.getIOString(subsystem)], `${subsystem.name}IO`, "java");
@@ -10,11 +12,21 @@ class fileManager{
         saveStrings([this.getRealString(subsystem)], `${subsystem.name}IOReal`, "java");
     }
 
+    /**
+     * Creates and returns the string for the Constants file of the subsystem
+     * @param {Subsystem} subsystem the subsystem object that is being saved 
+     * @returns {string} The string for the Constants file of the subsystem
+    */
     static getConstantsString(subsystem){
         let constants = "";
+        
+        // collect and format constants
+
         for(let constant of subsystem.constants){
-            constants += `\n\tpublic static final ${constant.type} ${constant.name} = ${constant.type=="String"?'"':''}${constant.value}${constant.type=="String"?'"':''};`;
+            let stringCloser = `${constant.type=="String"?'"':''}`;
+            constants += `\n\tpublic static final ${constant.type} ${constant.name} = ${stringCloser}${constant.value}${stringCloser};`;
         }
+
         let returnString =
 `
 package frc.robot.subsystems.${subsystem.name.toLowerCase()};
@@ -27,10 +39,16 @@ public class ${subsystem.name}Constants{${constants}\n}`;
         return returnString;
     }
 
+    /**
+     * Creates and returns the string for the Class file of the subsystem
+     * @param {Subsystem} subsystem the subsystem object that is being saved 
+     * @returns {string} The string for the Class file of the subsystem
+    */
     static getClassString(subsystem){
         let commandMethodString = "";
         let gettersString = "";
 
+        // TODO
         for(let method of subsystem.controlMethods){
             commandMethodString += 
 `\n\tpublic Command ${method.name}(${method.controlType} ${method.inputName}){
@@ -38,6 +56,7 @@ public class ${subsystem.name}Constants{${constants}\n}`;
 \t}`
         }
 
+        // Assemble logged variables for each motor
         for(let motor of subsystem.motors){
             for(let value of motor.loggedVariables){
                 gettersString +=
@@ -75,6 +94,11 @@ ${gettersString}
         return returnString;
     }
 
+    /**
+     * Creates and returns the string for the IO file of the subsystem
+     * @param {Subsystem} subsystem the subsystem object that is being saved 
+     * @returns {string} The string for the IO file of the subsystem
+    */
     static getIOString(subsystem){
         let variableDefinitions = "";
 
@@ -109,6 +133,11 @@ public interface ${subsystem.name}IO {
         return returnString
     }
 
+    /**
+     * Creates and returns the string for the Sim file of the subsystem
+     * @param {Subsystem} subsystem the subsystem object that is being saved 
+     * @returns {string} The string for the Sim file of the subsystem
+    */
     static getSimString(subsystem){
         let motorDefinitions = ""
         let pidDefinitions = "";
@@ -166,6 +195,11 @@ ${motorSimDefinitions}
         return returnString;
     }
     
+    /**
+     * Creates and returns the string for the Real file of the subsystem
+     * @param {Subsystem} subsystem the subsystem object that is being saved 
+     * @returns {string} The string for the Real file of the subsystem
+    */
     static getRealString(subsystem){
         let motorDefinitions = ""
         let debouncerDefinitions = ""
