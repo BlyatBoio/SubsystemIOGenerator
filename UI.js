@@ -17,7 +17,7 @@ let subsystemTitleInput;
 let allMotorLogVariables = ["Position","Velocity","PositionClosedLoopError","VelocityClosedLoopError","SupplyCurrent","Connected","Temperature"];
 let valuedMotorConfigVariables = ["CAN ID", "SupplyCurrentLimit","StatorCurrentLimit","KP","KS","KV","SensorToMechanismRatio"];
 let booleanMotorConfigVariables = ["Include Default Feedback","Inverted"];
-let exclusiveMotorConfigVariables = [["x44","x60"],["Position Controlled","Velocity Controlled"]]
+let exclusiveMotorConfigVariables = [["x44","x60"],["Position Controlled","Velocity Controlled"]];
 let numMotors = 0;
 
 let constantsMenu;
@@ -33,6 +33,8 @@ let buttonHasBeenPressed = false;
 let saveSubsystemFilesButton;
 let motorValueSaves = [];
 let constantSave;
+
+let copiedMotor = null;
 
 /**Define fundemental UI elements */
 function initializeUI(){
@@ -165,6 +167,7 @@ function constructMotorMenu(motorName){
 
     // define basic UI elements
     let newMotorMenu = new menu(motorMenu.bounds.copyDimensions().addPosition(marginSpacing, 120).addSize(-marginSpacing*2, -(120 + marginSpacing)), motorName);
+    newMotorMenu.copyType = "motor";
 
     let logMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Logged Variables");
     let configMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Config Values");
@@ -173,11 +176,17 @@ function constructMotorMenu(motorName){
     let listOfConfigVariables = new scrollingList(configMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), [], scrollingList.scrollVertical);
 
     let removeButton = new button(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, newMotorMenu.bounds.h - 30 - marginSpacing).setSize(120, 30), "Delete Motor");
-    
-    let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 60).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60))
+    let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 60).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60));
+    let titleChangeTextBox = new textArea(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, marginSpacing).setSize(newMotorMenu.bounds.w-marginSpacing*2, 40));
 
     let newMotorSave = new valueSave(motorName);
     motorValueSaves.push(newMotorSave);
+
+    newMotorMenu.titleChangeTextBox = titleChangeTextBox;
+    newMotorMenu.logList = listOfLogVariables;
+    newMotorMenu.configList = listOfConfigVariables;
+    newMotorMenu.configOrLogScrollBar = configOrLogScrollBar;
+    newMotorMenu.motorSave = newMotorSave;
 
     // populate logged variables menu
     for(let i = 0; i < allMotorLogVariables.length; i++){
@@ -185,6 +194,8 @@ function constructMotorMenu(motorName){
         let newCheckbox = new checkbox(new bounds(40, 0, 10, 30));
         newCheckbox.bindToElement(newLable);
 
+        newCheckbox.saveTarget = newMotorSave;
+        newCheckbox.saveKey = allMotorLogVariables[i];
         newCheckbox.button.onPress(() => newMotorSave.updateValue(allMotorLogVariables[i], newCheckbox.value()));
 
         listOfLogVariables.addElement(newLable);
@@ -199,6 +210,8 @@ function constructMotorMenu(motorName){
         newTextArea.textInput.style('background-color', `rgba(${curColors.primary})`);
         newTextArea.textInput.value("0");
 
+        newTextArea.valueSave = newMotorSave;
+        newTextArea.valueKey = valuedMotorConfigVariables[i];
         newTextArea.onUpdate(() => newMotorSave.updateValue(valuedMotorConfigVariables[i], newTextArea.value()));
 
         newTextArea.bindToElement(newLable);
@@ -210,6 +223,8 @@ function constructMotorMenu(motorName){
         let newLable = new lable(new bounds(0, 0, 50, 30), booleanMotorConfigVariables[i]);
         let newCheckbox = new checkbox(new bounds(40, 0, 10, 30));
 
+        newCheckbox.saveTarget = newMotorSave;
+        newCheckbox.saveKey = booleanMotorConfigVariables[i];
         newCheckbox.button.onPress(() => newMotorSave.updateValue(booleanMotorConfigVariables[i], newCheckbox.value()));
 
         newCheckbox.bindToElement(newLable);
@@ -228,6 +243,14 @@ function constructMotorMenu(motorName){
         
         newCheckbox1.makeExclusive(newCheckbox2);
 
+        newCheckbox1.saveTarget = newMotorSave;
+        newCheckbox1.saveKey = exclusiveMotorConfigVariables[i][0];
+        newCheckbox1.secondarySaveKey = exclusiveMotorConfigVariables[i][1];
+
+        newCheckbox2.saveTarget = newMotorSave;
+        newCheckbox2.saveKey = exclusiveMotorConfigVariables[i][1];
+        newCheckbox2.secondarySaveKey = exclusiveMotorConfigVariables[i][0];
+
         newCheckbox1.button.onPress(() => {
             newMotorSave.updateValue(exclusiveMotorConfigVariables[i][0], newCheckbox1.value());
             newMotorSave.updateValue(exclusiveMotorConfigVariables[i][1], newCheckbox2.value());
@@ -240,6 +263,18 @@ function constructMotorMenu(motorName){
         listOfConfigVariables.addElement(newLable1);
         listOfConfigVariables.addElement(newLable2);
     }
+
+    titleChangeTextBox.textInput.style('text-align', 'center');
+    titleChangeTextBox.textInput.style('font-size', '30px');
+    titleChangeTextBox.textInput.style('color', `rgba(${curColors.contrast})`);
+    titleChangeTextBox.textInput.style('background-color', `rgba(${curColors.primary})`);
+    titleChangeTextBox.textInput.value(`${motorName}`);
+
+    titleChangeTextBox.onUpdate(() => {
+        newMotorMenu.lable = titleChangeTextBox.value();
+        const tabButton = motorScrollBar.selectionList.elements[motorScrollBar.tabs.indexOf(newMotorMenu)];
+        if(tabButton) tabButton.lable = titleChangeTextBox.value();
+    });
 
     // combine all elements to one menu
 
@@ -258,7 +293,106 @@ function constructMotorMenu(motorName){
 
     newMotorMenu.addElement(configOrLogScrollBar);
     newMotorMenu.addElement(removeButton);
+    newMotorMenu.addElement(titleChangeTextBox);
     return newMotorMenu;
+}
+
+/**
+ * Copies the state of one motor menu onto another
+ * @param {menu} sourceMenu the menu to copy
+ * @param {menu} targetMenu the menu which is pasted to
+ * @returns 
+ */
+function copyMotorMenuState(sourceMenu, targetMenu){
+    if(!sourceMenu || !targetMenu) return;
+
+    targetMenu.lable = sourceMenu.lable;
+    targetMenu.titleChangeTextBox.textInput.value(sourceMenu.titleChangeTextBox.value());
+
+    targetMenu.motorSave.values = [];
+    for(let entry of sourceMenu.motorSave.values){
+        targetMenu.motorSave.updateValue(entry[0], entry[1]);
+    }
+
+    if(sourceMenu.configOrLogScrollBar && targetMenu.configOrLogScrollBar){
+        targetMenu.configOrLogScrollBar.setCurrentTab(sourceMenu.configOrLogScrollBar.currentTab);
+    }
+
+    for(let i = 0; i < sourceMenu.logList.elements.length; i++){
+        const sourceLabel = sourceMenu.logList.elements[i];
+        const targetLabel = targetMenu.logList.elements[i];
+        if(!sourceLabel || !targetLabel) continue;
+
+        const sourceCheckbox = sourceLabel.boundElements.find((el) => el instanceof checkbox);
+        const targetCheckbox = targetLabel.boundElements.find((el) => el instanceof checkbox);
+
+        if(sourceCheckbox && targetCheckbox){
+            targetCheckbox.setValue(sourceCheckbox.value());
+            if(targetCheckbox.saveTarget && targetCheckbox.saveKey !== undefined){
+                targetCheckbox.saveTarget.updateValue(targetCheckbox.saveKey, targetCheckbox.value());
+            }
+        }
+    }
+
+    for(let i = 0; i < sourceMenu.configList.elements.length; i++){
+        const sourceLabel = sourceMenu.configList.elements[i];
+        const targetLabel = targetMenu.configList.elements[i];
+        if(!sourceLabel || !targetLabel) continue;
+
+        const sourceBound = sourceLabel.boundElements.find((el) => el instanceof textArea || el instanceof checkbox);
+        const targetBound = targetLabel.boundElements.find((el) => el instanceof textArea || el instanceof checkbox);
+
+        if(sourceBound instanceof textArea && targetBound instanceof textArea){
+            targetBound.textInput.value(sourceBound.value());
+            if(targetBound.valueSave && targetBound.valueKey !== undefined){
+                targetBound.valueSave.updateValue(targetBound.valueKey, targetBound.value());
+            }
+        }
+        else if(sourceBound instanceof checkbox && targetBound instanceof checkbox){
+            targetBound.setValue(sourceBound.value());
+            if(targetBound.saveTarget && targetBound.saveKey !== undefined){
+                targetBound.saveTarget.updateValue(targetBound.saveKey, targetBound.value());
+            }
+            if(targetBound.secondarySaveKey !== undefined){
+                targetBound.saveTarget.updateValue(targetBound.secondarySaveKey, targetBound.value());
+            }
+        }
+    }
+}
+
+/**
+ * Copies the style applied to one HTML element onto another
+ * @param {*} sourceInput the element to copy the style of
+ * @param {*} targetInput the element to paste thhe style onto
+ * @returns 
+ */
+function copyInputStyles(sourceInput, targetInput) {
+    if (!sourceInput || !targetInput) return;
+    const sourceElt = sourceInput.elt;
+    const targetElt = targetInput.elt;
+    if (!sourceElt || !targetElt) return;
+
+    const styleText = sourceElt.getAttribute("style");
+    if (styleText) targetElt.setAttribute("style", styleText);
+
+    if (sourceElt.className) targetElt.className = sourceElt.className;
+    if (sourceElt.id) targetElt.id = sourceElt.id;
+}
+
+/**
+ * Handles simple keybinds not handled by elements themselves
+ */
+function keyPressed(){
+    if(keyIsDown(27)){
+        addMotorMenu.hide();
+        addConstantMenu.hide();
+    }
+
+    // ctrl
+    if(keyIsDown(17)){
+        if(keyIsDown(67)) copiedMotor = motorScrollBar.tabs[motorScrollBar.currentTab]; // copy
+        if(keyIsDown(86)) copiedMotor = motorScrollBar.addTab(copiedMotor.copy()); // copy
+    }
 }
 
 /**Class to store relevant values under a provided name and key */
@@ -681,6 +815,76 @@ class element{
             if(e.isVisible == true) e.draw();
         }
     }
+
+    /**
+     * Create a copy of this element and transfer its shared state.
+     * @returns {element} A copied element instance.
+     */
+    copy(){
+        const newElement = this.createCopy();
+        this.copyCommonState(newElement);
+        return newElement;
+    }
+
+    /**
+     * Create a new instance of this element type using the current bounds.
+     * @returns {element} A new element instance.
+     */
+    createCopy(){
+        return new element(this.bounds.copyDimensions());
+    }
+
+    /**
+     * Copy shared UI state from this element onto another element, including child elements.
+     * @param {element} target The element to receive the copied state.
+     * @returns {element} The target element with the copied state applied.
+     */
+    copyCommonState(target){
+        target.extendedBounds = this.extendedBounds.copyDimensions();
+        target.bounds = this.bounds.copyDimensions();
+        target.isVisible = this.isVisible;
+        target.currentAnimation = undefined;
+        target.boundElements = [];
+
+        for (let boundElement of this.boundElements) {
+            const copiedBoundElement = boundElement.copy();
+            target.boundElements.push(copiedBoundElement);
+            if (copiedBoundElement && typeof copiedBoundElement.bindToElement === "function") {
+                copiedBoundElement.bindToElement(target);
+            }
+        }
+
+        for (let key of Object.keys(this)) {
+            if (
+                key === "boundElements" ||
+                key === "currentAnimation" ||
+                key === "extendedBounds" ||
+                key === "bounds" ||
+                key === "isVisible"
+            ) continue;
+
+            const value = this[key];
+
+            if (value instanceof element) {
+                target[key] = value.copy();
+                if (target[key] && typeof target[key].bindToElement === "function") {
+                    target[key].bindToElement(target);
+                }
+            }
+            else if (Array.isArray(value) && value.every((child) => child instanceof element)) {
+                target[key] = [];
+                for (let child of value) {
+                    const copiedChild = child.copy();
+                    target[key].push(copiedChild);
+                    if (copiedChild && typeof copiedChild.bindToElement === "function") {
+                        copiedChild.bindToElement(target);
+                    }
+                }
+            }
+        }
+
+        return target;
+    }
 }
 
 /**Class to represent a menu container with a title and child elements */
@@ -694,6 +898,7 @@ class menu extends element{
         super(bounds);
         this.elements = [];
         this.lable = lable;
+        this.copyType = null;
     }
     
     /**
@@ -719,6 +924,30 @@ class menu extends element{
         const titleHeight = min(24, max(16, this.bounds.h * 0.18));
         textSize(this.bounds.getMaxTextSizeForString(this.lable));
         text(this.lable, this.bounds.x, this.bounds.y + marginSpacing, this.bounds.w, this.bounds.h);
+    }
+
+    /**
+     * Create a new menu instance for copying.
+     * @returns {menu} A copied menu.
+     */
+    createCopy(){
+        return new menu(this.bounds.copyDimensions(), this.lable);
+    }
+
+    /**
+     * Copy this menu and all of its child elements.
+     * @returns {menu} A copied menu instance.
+     */
+    copy(){
+        if(this.copyType === "motor"){
+            const newMenu = constructMotorMenu(this.lable);
+            copyMotorMenuState(this, newMenu);
+            return newMenu;
+        }
+
+        const newMenu = this.createCopy();
+        this.copyCommonState(newMenu);
+        return newMenu;
     }
 }
 
@@ -772,6 +1001,26 @@ class button extends element{
         textSize(this.bounds.getMaxTextSizeForString(this.lable));        
         text(this.lable, this.bounds.x, this.bounds.y, this.bounds.w, this.bounds.h);
         textAlign(CENTER, TOP);
+    }
+
+    /**
+     * Create a new button instance for copying.
+     * @returns {button} A copied button.
+     */
+    createCopy(){
+        return new button(this.bounds.copyDimensions(), this.lable);
+    }
+
+    /**
+     * Copy this button and preserve its callbacks.
+     * @returns {button} A copied button instance.
+     */
+    copy(){
+        const newButton = this.createCopy();
+        this.copyCommonState(newButton);
+        newButton.callbacks = [...this.callbacks];
+        newButton.hasBeenPressed = this.hasBeenPressed;
+        return newButton;
     }
 }
 
@@ -831,6 +1080,29 @@ class textArea extends element{
     hide(){
         super.hide();
         this.textInput.hide();
+    }
+    
+    /**
+     * Create a new text area instance for copying.
+     * @returns {textArea} A copied text area.
+     */
+    createCopy(){
+        return new textArea(this.bounds.copyDimensions());
+    }
+
+    /**
+     * Copy this text area and preserve its current input value.
+     * @returns {textArea} A copied text area instance.
+     */
+    copy(){
+        const newTextArea = this.createCopy();
+        this.copyCommonState(newTextArea);
+        copyInputStyles(this.textInput, newTextArea.textInput);
+        newTextArea.textInput.value(this.textInput.value());
+        newTextArea.textInput.position(newTextArea.bounds.x, newTextArea.bounds.y);
+        newTextArea.textInput.size(newTextArea.bounds.w, newTextArea.bounds.h);
+        newTextArea.onUpdateCalls = [...this.onUpdateCalls];
+        return newTextArea;
     }
 }
 
@@ -909,6 +1181,51 @@ class checkbox extends element{
         super.hide();
         this.button.hide();
     }
+    
+    /**
+     * Create a new checkbox instance for copying.
+     * @returns {checkbox} A copied checkbox.
+     */
+    createCopy(){
+        return new checkbox(this.bounds.copyDimensions());
+    }
+
+    /**
+     * Copy this checkbox and rebuild its toggle button callback.
+     * @returns {checkbox} A copied checkbox instance.
+     */
+    copy(){
+        const newCheckbox = this.createCopy();
+        this.copyCommonState(newCheckbox);
+
+        newCheckbox.isSelected = this.isSelected;
+        newCheckbox.text = this.text;
+        newCheckbox.button.lable = this.text;
+        newCheckbox.button.bounds = newCheckbox.bounds.copyDimensions();
+        newCheckbox.button.extendedBounds = newCheckbox.bounds.copyDimensions();
+        newCheckbox.button.callbacks = [];
+        newCheckbox.button.onPress(() => newCheckbox.toggle());
+
+        if (this.saveTarget !== undefined && this.saveKey !== undefined) {
+            newCheckbox.saveTarget = this.saveTarget;
+            newCheckbox.saveKey = this.saveKey;
+            newCheckbox.button.onPress(() => {
+                if (newCheckbox.saveTarget) {
+                    newCheckbox.saveTarget.updateValue(newCheckbox.saveKey, newCheckbox.value());
+                }
+            });
+        }
+
+        if (this.secondarySaveKey !== undefined) {
+            newCheckbox.button.onPress(() => {
+                if (newCheckbox.saveTarget) {
+                    newCheckbox.saveTarget.updateValue(newCheckbox.secondarySaveKey, newCheckbox.value());
+                }
+            });
+        }
+
+        return newCheckbox;
+    }
 }
 
 /**Class to display a label within a bounds area */
@@ -950,7 +1267,25 @@ class lable extends element{
 
         const safeWidth = max(1, this.bounds.w - marginSpacing);
         text(this.lable, this.bounds.x + marginSpacing / 2, this.bounds.y, safeWidth, this.bounds.h);
+    }
     
+    /**
+     * Create a new label instance for copying.
+     * @returns {lable} A copied label.
+     */
+    createCopy(){
+        return new lable(this.bounds.copyDimensions(), this.lable);
+    }
+
+    /**
+     * Copy this label and preserve its getter callback.
+     * @returns {lable} A copied label instance.
+     */
+    copy(){
+        const newLable = this.createCopy();
+        this.copyCommonState(newLable);
+        newLable.lableGetter = this.lableGetter;
+        return newLable;
     }
 }
 
@@ -1066,6 +1401,25 @@ class scrollingList extends element{
             if(mouseScrolled < 0) this.scrollBackward(1);
         }
     }
+
+    /**
+     * Create a new scrolling list instance for copying.
+     * @returns {scrollingList} A copied scrolling list.
+     */
+    createCopy(){
+        return new scrollingList(this.bounds.copyDimensions(), [], this.scrollDirection);
+    }
+
+    /**
+     * Copy this scrolling list and all of its child elements.
+     * @returns {scrollingList} A copied scrolling list instance.
+     */
+    copy(){
+        const newList = this.createCopy();
+        this.copyCommonState(newList);
+        newList.scrollPosition = this.scrollPosition;
+        return newList;
+    }
 }
 
 /**Class to manage a horizontal tab bar that switches between menus */
@@ -1127,9 +1481,40 @@ class tabScrollBar extends element{
     show(){
         this.isVisible = true;
         this.selectionList.show();
-        for(let i = 0; i < this.tabs; i++){
+        for(let i = 0; i < this.tabs.length; i++){
             this.tabs[i].hide();
         }
-        this.tabs[this.currentTab].show()
+        this.tabs[this.currentTab].show();
+    }
+    
+    /**
+     * Create a new tab bar instance for copying.
+     * @returns {tabScrollBar} A copied tab bar.
+     */
+    createCopy(){
+        return new tabScrollBar(this.bounds.copyDimensions());
+    }
+
+    /**
+     * Copy this tab bar and rebuild its tabs with fresh tab buttons.
+     * @returns {tabScrollBar} A copied tab bar instance.
+     */
+    copy(){
+        const newTabBar = this.createCopy();
+        this.copyCommonState(newTabBar);
+
+        newTabBar.tabs = [];
+        newTabBar.selectionList.elements = [];
+        newTabBar.selectionList.scrollPosition = 0;
+        newTabBar.selectionList.bounds = newTabBar.bounds.copyDimensions();
+        newTabBar.selectionList.extendedBounds = newTabBar.bounds.copyDimensions();
+
+        for (let tab of this.tabs) {
+            newTabBar.addTab(tab.copy());
+        }
+
+        newTabBar.currentTab = this.currentTab;
+        newTabBar.setCurrentTab(this.currentTab);
+        return newTabBar;
     }
 }
