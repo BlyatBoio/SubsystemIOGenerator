@@ -1,6 +1,12 @@
+/**
+ * Generate a new Subsystem object from values selected in the UI
+ * @returns {Subsystem} the subsystem created from the UI values
+ */
 function getSubsystem(){
+    // create the subsystem
     let newSubsystem = new Subsystem(subsystemTitleInput.value());
 
+    // define and add motors to the subsystem
     for(let m of motorValueSaves){
         let newMotor = new motor(m.getValue("x44")?motor.x44:motor.x60, m.name, newSubsystem, m.getValue("Position Controlled")?controlMethod.positionVoltage:controlMethod.velocityVoltage);
 
@@ -25,6 +31,7 @@ function getSubsystem(){
         newSubsystem.addMotor(newMotor);
     }
 
+    // add constants
     for(let c of constantSave.values){
         newSubsystem.addConstant("String", c[0], c[1]);
     }
