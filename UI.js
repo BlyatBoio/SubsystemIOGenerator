@@ -41,9 +41,6 @@ function initializeUI(){
     curColors = new colorScheme([50, 50, 50], [60, 60, 60], [ 255,103,31], [120, 120, 120]);
     mouseBounds = new bounds(mouseX - 1, mouseY - 1, 2, 2);
 
-    //goofyahfont = loadFont("font.ttf")
-    //textFont(goofyahfont);
-
     // define constant menu elements
     constantsMenu = new menu(new bounds(width - width/5, 0, width/5, height), "Constants");
     constantList = new scrollingList(constantsMenu.bounds.copyDimensions().addPosition(marginSpacing, height/8).addSize(-marginSpacing*2, -((height/8)+marginSpacing)), [], scrollingList.scrollVertical);
@@ -54,7 +51,7 @@ function initializeUI(){
     // define add constant menu
     addConstantMenu = new menu(new bounds(width/2-width/10, height/2-height/10, width/5, height/5));
     submitConstantButton = new button(new bounds(width/2 - width/40, height/2 + height/10 + marginSpacing, width/20, height/18), "Add Constant");
-    addConstantButton = new button(new bounds(width - width/5 + marginSpacing, marginSpacing, 90, 50), "Add Constant");
+    addConstantButton = new button(new bounds(width - width/5 + marginSpacing * 5, 50 + marginSpacing, width/5 - marginSpacing*10, 50), "Add Constant");
     constantNameBox = new textArea(addConstantMenu.bounds.copyDimensions().addSize(-width/30, -height/8).addPosition(width/60, marginSpacing));
     constantValueBox = new textArea(addConstantMenu.bounds.copyDimensions().addSize(-width/30, -height/8).addPosition(width/60, marginSpacing*2 + height/12));
     
@@ -160,15 +157,15 @@ function constructMotorMenu(motorName){
     numMotors ++;
     let newMotorMenu = new menu(motorMenu.bounds.copyDimensions().addPosition(marginSpacing, 120).addSize(-marginSpacing*2, -(120 + marginSpacing)), motorName);
 
-    let logMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 120).addSize(0, -120), "Logged Variables");
-    let configMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 120).addSize(0, -120), "Config Values");
+    let logMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Logged Variables");
+    let configMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Config Values");
 
-    let listOfLogVariables = new scrollingList(logMenu.bounds.copyDimensions().addPosition(0, 50).addSize(0, -50), [], scrollingList.scrollVertical);
-    let listOfConfigVariables = new scrollingList(configMenu.bounds.copyDimensions().addPosition(0, 50).addSize(0, -50), [], scrollingList.scrollVertical);
+    let listOfLogVariables = new scrollingList(logMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), [], scrollingList.scrollVertical);
+    let listOfConfigVariables = new scrollingList(configMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), [], scrollingList.scrollVertical);
 
-    let removeButton = new button(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, marginSpacing).setSize(90, 30), "Remove");
+    let removeButton = new button(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, newMotorMenu.bounds.h - 30 - marginSpacing).setSize(120, 30), "Delete Motor");
     
-    let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 50).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60))
+    let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 60).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60))
 
     let newMotorSave = new valueSave(motorName);
     motorValueSaves.push(newMotorSave);
@@ -349,6 +346,12 @@ class bounds{
         rect(this.x, this.y, this.w, this.h);
         pop();
     }
+    getMaxTextSizeForString(string){
+        if(string.length <= 0) return 8;
+
+        let titleSize = min(this.h, this.w / max(1, string.length * 0.7));
+        return constrain(titleSize, 8, min(this.h - marginSpacing, 45));
+    }
 }
 
 class boundsFollower{
@@ -505,7 +508,8 @@ class menu extends element{
         fill(curColors.contrast);
         stroke(0);
         textAlign(CENTER);
-        textSize(this.bounds.w/10);
+        const titleHeight = min(24, max(16, this.bounds.h * 0.18));
+        textSize(this.bounds.getMaxTextSizeForString(this.lable));
         text(this.lable, this.bounds.x, this.bounds.y + marginSpacing, this.bounds.w, this.bounds.h);
     }
 }
@@ -541,9 +545,10 @@ class button extends element{
         rect(this.bounds.x, this.bounds.y, this.bounds.w, this.bounds.h);
         fill(curColors.contrast);
         stroke(0);
-        textAlign(CENTER);
-        textSize(this.bounds.w/5);
-        text(this.lable, this.bounds.x, this.bounds.y + marginSpacing/2, this.bounds.w, this.bounds.h);
+        textAlign(CENTER, CENTER);
+        textSize(this.bounds.getMaxTextSizeForString(this.lable));        
+        text(this.lable, this.bounds.x, this.bounds.y, this.bounds.w, this.bounds.h);
+        textAlign(CENTER, TOP);
     }
 }
 
@@ -638,10 +643,13 @@ class lable extends element{
         fill(curColors.contrast);
         stroke(0);
         textAlign(LEFT);
-        textSize(this.bounds.w/20);
-        if(this.lableGetter != undefined) this.lable = this.lableGetter();
         
-        text(this.lable, this.bounds.x + marginSpacing, this.bounds.y+marginSpacing/2, this.bounds.w,);
+        textSize(this.bounds.getMaxTextSizeForString(this.lable));
+        if(this.lableGetter != undefined) this.lable = this.lableGetter();
+
+        const safeWidth = max(1, this.bounds.w - marginSpacing);
+        text(this.lable, this.bounds.x + marginSpacing / 2, this.bounds.y, safeWidth, this.bounds.h);
+    
     }
 }
 

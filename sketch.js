@@ -42,7 +42,7 @@ function draw() {
     addConstantMenu.hide();
   }
   textSize(20);
-  text("V1.0", 50, height - 20);
+  text("V1.0", width - 45, height - 35);
 }
 
 function mouseWheel(event){
