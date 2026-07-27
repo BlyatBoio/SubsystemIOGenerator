@@ -17,7 +17,7 @@ let subsystemTitleInput;
 let allMotorLogVariables = ["Position","Velocity","PositionClosedLoopError","VelocityClosedLoopError","SupplyCurrent","Connected","Temperature"];
 let valuedMotorConfigVariables = ["CAN ID", "SupplyCurrentLimit","StatorCurrentLimit","KP","KS","KV","SensorToMechanismRatio"];
 let booleanMotorConfigVariables = ["Include Default Feedback","Inverted"];
-let exclusiveMotorConfigVariables = [["x44","x60"],["Position Controlled","Velocity Controlled"]]
+let exclusiveMotorConfigVariables = [["x44","x60"],["Position Controlled","Velocity Controlled"]];
 let numMotors = 0;
 
 let constantsMenu;
@@ -297,6 +297,12 @@ function constructMotorMenu(motorName){
     return newMotorMenu;
 }
 
+/**
+ * Copies the state of one motor menu onto another
+ * @param {menu} sourceMenu the menu to copy
+ * @param {menu} targetMenu the menu which is pasted to
+ * @returns 
+ */
 function copyMotorMenuState(sourceMenu, targetMenu){
     if(!sourceMenu || !targetMenu) return;
 
@@ -354,6 +360,12 @@ function copyMotorMenuState(sourceMenu, targetMenu){
     }
 }
 
+/**
+ * Copies the style applied to one HTML element onto another
+ * @param {*} sourceInput the element to copy the style of
+ * @param {*} targetInput the element to paste thhe style onto
+ * @returns 
+ */
 function copyInputStyles(sourceInput, targetInput) {
     if (!sourceInput || !targetInput) return;
     const sourceElt = sourceInput.elt;
@@ -886,6 +898,7 @@ class menu extends element{
         super(bounds);
         this.elements = [];
         this.lable = lable;
+        this.copyType = null;
     }
     
     /**
@@ -925,7 +938,6 @@ class menu extends element{
      * Copy this menu and all of its child elements.
      * @returns {menu} A copied menu instance.
      */
-
     copy(){
         if(this.copyType === "motor"){
             const newMenu = constructMotorMenu(this.lable);
