@@ -14,12 +14,6 @@ function draw() {
 
   if(!mouseIsPressed) buttonHasBeenPressed = false;
 
-  // esc key functionality
-  if(keyIsDown(27)){
-    addMotorMenu.hide();
-    addConstantMenu.hide();
-  }
-
   mouseScrolled = 0;
 
   // version tag
