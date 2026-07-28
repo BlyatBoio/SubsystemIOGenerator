@@ -136,6 +136,7 @@ function initializeUI(){
         motorScrollBar.addTab(constructMotorMenu(motorNameBox.value())); 
         addMotorMenu.hide();
         motorNameBox.textInput.value("Motor_"+numMotors);
+        motorScrollBar.setCurrentTab(numMotors-1);
     });
     addMotorButton.onPress(() => addMotorMenu.show());
 
@@ -166,6 +167,7 @@ function initializeUI(){
 
     // add filler motor tab
     motorScrollBar.addTab(constructMotorMenu("Example"));
+    motorScrollBar.setCurrentTab(0);
 }
 
 /**
@@ -300,6 +302,7 @@ function constructMotorMenu(motorName){
             motorScrollBar.removeTab(motorScrollBar.tabs.indexOf(newMotorMenu));
             motorValueSaves.splice(motorValueSaves.indexOf(newMotorSave), 1);
             newMotorMenu.hide();
+            numMotors --;
         }});
 
     newMotorMenu.addElement(configOrLogScrollBar);
@@ -1508,9 +1511,13 @@ class tabScrollBar extends element{
     setCurrentTab(index){
         if(index < 0 || index > this.tabs.length){console.error("Index Out Of Bounds In Set Current Tab"); return;}
         if(this.tabs.length == 0) return;
-        this.tabs[this.currentTab].hide();
+
         this.currentTab = index;
-        this.tabs[this.currentTab].show();
+
+        for(let i = 0; i < this.tabs.length; i++){
+            if(i != index) this.tabs[i].hide();
+            else this.tabs[i].show();
+        }
     }
 
     /**
