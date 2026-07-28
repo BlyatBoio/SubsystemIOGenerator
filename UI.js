@@ -50,7 +50,7 @@ function initializeUI(){
 
     // define constant menu elements
     constantsMenu = new menu(new bounds(screenMenuW - screenMenuW/5, 0, screenMenuW/5, screenMenuH), "Constants");
-    constantList = new scrollingList(constantsMenu.bounds.copyDimensions().addPosition(marginSpacing, screenMenuH/8).addSize(-marginSpacing*2, -((screenMenuH/8)+marginSpacing)), [], scrollingList.scrollVertical);
+    constantList = new scrollingList(constantsMenu.bounds.copyDimensions().addPosition(marginSpacing, marginSpacing + screenMenuH/8).addSize(-marginSpacing*2, -((screenMenuH/8)+marginSpacing*2)), 15, [], scrollingList.scrollVertical);
     
     constantSave = new valueSave("Constants");
 
@@ -114,7 +114,7 @@ function initializeUI(){
 
     // define motor menu elements
     motorMenu = new menu(new bounds(0, 0, screenMenuW/5, screenMenuH), "Motors");
-    motorScrollBar = new tabScrollBar(new bounds(marginSpacing, marginSpacing + 50, (screenMenuW/5) - (marginSpacing*2), 40 + marginSpacing*2));
+    motorScrollBar = new tabScrollBar(new bounds(marginSpacing, marginSpacing + 50, (screenMenuW/5) - (marginSpacing*2), 40 + marginSpacing*2), 5);
 
     // add main elements to menu
     motorMenu.addElement(motorScrollBar);
@@ -185,11 +185,11 @@ function constructMotorMenu(motorName){
     let logMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Logged Variables");
     let configMenu = new menu(newMotorMenu.bounds.copyDimensions().addPosition(0, 130).addSize(0, -130), "Config Values");
 
-    let listOfLogVariables = new scrollingList(logMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), [], scrollingList.scrollVertical);
-    let listOfConfigVariables = new scrollingList(configMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), [], scrollingList.scrollVertical);
+    let listOfLogVariables = new scrollingList(logMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), 15, [], scrollingList.scrollVertical);
+    let listOfConfigVariables = new scrollingList(configMenu.bounds.copyDimensions().addPosition(0, 60).addSize(0, -60), 15, [], scrollingList.scrollVertical);
 
     let removeButton = new button(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, newMotorMenu.bounds.h - 30 - marginSpacing).setSize(120, 30), "Delete Motor");
-    let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 60).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60));
+    let configOrLogScrollBar = new tabScrollBar(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, 60).setSize(newMotorMenu.bounds.w-marginSpacing*2, 60), 3);
     let titleChangeTextBox = new textArea(newMotorMenu.bounds.copyDimensions().addPosition(marginSpacing, marginSpacing).setSize(newMotorMenu.bounds.w-marginSpacing*2, 40));
 
     let newMotorSave = new valueSave(motorName);
@@ -1341,13 +1341,24 @@ class scrollingList extends element{
      * @param {element[]} elements The elements to include
      * @param {number} scrollDirection The direction of scrolling
      */
-    constructor(bounds, elements=[], scrollDirection=scrollingList.scrollHorizontal){
+    constructor(bounds, numElementsDisplayed, elements=[], scrollDirection=scrollingList.scrollHorizontal){
         super(bounds);
         this.elements = elements;
         this.scrollDirection = scrollDirection;
+        this.numElementsDisplayed = numElementsDisplayed;
         this.scrollPosition = 0; // 0 -> length of list
         for(let e of this.elements){
             e.bindToElement(this);
+        }
+
+        this.elementWidth = this.bounds.w - (marginSpacing*2);
+        this.elementHeight = 40;
+
+        if(this.scrollDirection == scrollingList.scrollHorizontal){
+            this.elementWidth = (this.bounds.w - (marginSpacing*(1+this.numElementsDisplayed))) / numElementsDisplayed;
+        }
+        else{
+            this.elementHeight = (this.bounds.h - (marginSpacing*(1+this.numElementsDisplayed))) / numElementsDisplayed;
         }
     }
     /**
@@ -1355,6 +1366,13 @@ class scrollingList extends element{
      */
     updateElementBounds(){
         let totalWidth = 0;
+
+        this.elementWidth = this.bounds.w - (marginSpacing*2);
+        this.elementHeight = this.bounds.h - (marginSpacing*2);
+
+        if(this.scrollDirection == scrollingList.scrollHorizontal) this.elementWidth = (this.bounds.w - (marginSpacing*(1+this.numElementsDisplayed))) / this.numElementsDisplayed;
+        else this.elementHeight = (this.bounds.h - (marginSpacing*(1+this.numElementsDisplayed))) / this.numElementsDisplayed;
+
         for(let i = 0; i < this.scrollPosition; i++){
             this.elements[i].hide();
         }
@@ -1365,17 +1383,17 @@ class scrollingList extends element{
             if(this.scrollDirection == scrollingList.scrollVertical){
                 newBounds = new bounds(
                     this.bounds.x + marginSpacing,
-                    this.bounds.y + marginSpacing+((i-this.scrollPosition)*(30+marginSpacing)),
-                    this.bounds.w - (marginSpacing*2),
-                    30);
+                    this.bounds.y + marginSpacing+((i-this.scrollPosition)*(this.elementHeight+marginSpacing)),
+                    this.elementWidth,
+                    this.elementHeight);
             }
             else{
                 newBounds = new bounds(
                     this.bounds.x + (totalWidth) + marginSpacing,
                     this.bounds.y + marginSpacing,
-                    this.bounds.h,
-                    40);
-                totalWidth += this.bounds.h + marginSpacing;
+                    this.elementWidth,
+                    this.elementHeight);
+                totalWidth += this.elementWidth + marginSpacing;
             }
             this.elements[i].bounds.setPosition(newBounds.x, newBounds.y);
             this.elements[i].bounds.setSize(newBounds.w, newBounds.h);
@@ -1407,6 +1425,7 @@ class scrollingList extends element{
         this.elements.push(element);
         element.bindToElement(this);
         this.updateElementBounds();
+        this.scrollForward(1);
     }
     
     /**
@@ -1415,7 +1434,7 @@ class scrollingList extends element{
      */
     scrollForward(amount){
         this.scrollPosition += int(amount);
-        this.scrollPosition = constrain(this.scrollPosition, 0, this.elements.length-1)
+        this.scrollPosition = constrain(this.scrollPosition, 0, max(this.elements.length-(this.numElementsDisplayed), 0))
         this.updateElementBounds();
     }
 
@@ -1425,7 +1444,7 @@ class scrollingList extends element{
      */
     scrollBackward(amount){
         this.scrollPosition -= int(amount);
-        this.scrollPosition = constrain(this.scrollPosition, 0, this.elements.length-1)
+        this.scrollPosition = constrain(this.scrollPosition, 0, this.elements.length-(this.numElementsDisplayed))
         this.updateElementBounds();
     }
 
@@ -1448,7 +1467,7 @@ class scrollingList extends element{
      * @returns {scrollingList} A copied scrolling list.
      */
     createCopy(){
-        return new scrollingList(this.bounds.copyDimensions(), [], this.scrollDirection);
+        return new scrollingList(this.bounds.copyDimensions(), this.numElementsDisplayed, [], this.scrollDirection);
     }
 
     /**
@@ -1469,10 +1488,10 @@ class tabScrollBar extends element{
      * Creates an instance of tabScrollBar
      * @param {bounds} bounds The bounds of the tab bar
      */
-    constructor(bounds){
+    constructor(bounds, numElementsDisplayed){
         super(bounds);
         this.tabs = [];
-        this.selectionList = new scrollingList(bounds.copyDimensions());
+        this.selectionList = new scrollingList(bounds.copyDimensions(), numElementsDisplayed);
         this.selectionList.bindToElement(this);
         this.currentTab = 0;
     }
@@ -1537,7 +1556,7 @@ class tabScrollBar extends element{
      * @returns {tabScrollBar} A copied tab bar.
      */
     createCopy(){
-        return new tabScrollBar(this.bounds.copyDimensions());
+        return new tabScrollBar(this.bounds.copyDimensions(), this.selectionList.numElementsDisplayed);
     }
 
     /**
