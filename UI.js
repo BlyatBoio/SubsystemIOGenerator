@@ -34,28 +34,34 @@ let saveSubsystemFilesButton;
 let motorValueSaves = [];
 let constantSave;
 
+let screenMenuW = 1920;
+let screenMenuH = 1080;
+
+let screenMenu;
+
 let copiedMotor = null;
 
 /**Define fundemental UI elements */
 function initializeUI(){
     //global values
+    screenMenu = new menu(new bounds(0, 0, screenMenuW, screenMenuH), "");
     curColors = new colorScheme([50, 50, 50], [60, 60, 60], [ 255,103,31], [120, 120, 120]);
     mouseBounds = new bounds(mouseX - 1, mouseY - 1, 2, 2);
 
     // define constant menu elements
-    constantsMenu = new menu(new bounds(width - width/5, 0, width/5, height), "Constants");
-    constantList = new scrollingList(constantsMenu.bounds.copyDimensions().addPosition(marginSpacing, height/8).addSize(-marginSpacing*2, -((height/8)+marginSpacing)), [], scrollingList.scrollVertical);
+    constantsMenu = new menu(new bounds(screenMenuW - screenMenuW/5, 0, screenMenuW/5, screenMenuH), "Constants");
+    constantList = new scrollingList(constantsMenu.bounds.copyDimensions().addPosition(marginSpacing, screenMenuH/8).addSize(-marginSpacing*2, -((screenMenuH/8)+marginSpacing)), [], scrollingList.scrollVertical);
     
     constantSave = new valueSave("Constants");
 
     constantsMenu.addElement(constantList);
 
     // define add constant menu
-    addConstantMenu = new menu(new bounds(width/2-width/10, height/2-height/10, width/5, height/5));
-    submitConstantButton = new button(new bounds(width/2 - width/40, height/2 + height/10 + marginSpacing, width/20, height/18), "Add Constant");
-    addConstantButton = new button(new bounds(width - width/5 + marginSpacing * 5, 50 + marginSpacing, width/5 - marginSpacing*10, 50), "Add Constant");
-    constantNameBox = new textArea(addConstantMenu.bounds.copyDimensions().addSize(-width/30, -height/8).addPosition(width/60, marginSpacing));
-    constantValueBox = new textArea(addConstantMenu.bounds.copyDimensions().addSize(-width/30, -height/8).addPosition(width/60, marginSpacing*2 + height/12));
+    addConstantMenu = new menu(new bounds(screenMenuW/2-screenMenuW/10, screenMenuH/2-screenMenuH/10, screenMenuW/5, screenMenuH/5));
+    submitConstantButton = new button(new bounds(screenMenuW/2 - screenMenuW/40, screenMenuH/2 + screenMenuH/10 + marginSpacing, screenMenuW/20, screenMenuH/18), "Add Constant");
+    addConstantButton = new button(new bounds(screenMenuW - screenMenuW/5 + marginSpacing * 5, 50 + marginSpacing, screenMenuW/5 - marginSpacing*10, 50), "Add Constant");
+    constantNameBox = new textArea(addConstantMenu.bounds.copyDimensions().addSize(-screenMenuW/30, -screenMenuH/8).addPosition(screenMenuW/60, marginSpacing));
+    constantValueBox = new textArea(addConstantMenu.bounds.copyDimensions().addSize(-screenMenuW/30, -screenMenuH/8).addPosition(screenMenuW/60, marginSpacing*2 + screenMenuH/12));
     
     constantNameBox.textInput.style('text-align', 'center');
     constantNameBox.textInput.style('font-size', '20px');
@@ -107,20 +113,17 @@ function initializeUI(){
     addConstantMenu.hide();
 
     // define motor menu elements
-    motorMenu = new menu(new bounds(0, 0, width/5, height), "Motors");
-    motorScrollBar = new tabScrollBar(new bounds(marginSpacing, marginSpacing + 50, (width/5) - (marginSpacing*2), 40 + marginSpacing*2));
-
-    // add filler motor tab
-    motorScrollBar.addTab(constructMotorMenu("Example"));
+    motorMenu = new menu(new bounds(0, 0, screenMenuW/5, screenMenuH), "Motors");
+    motorScrollBar = new tabScrollBar(new bounds(marginSpacing, marginSpacing + 50, (screenMenuW/5) - (marginSpacing*2), 40 + marginSpacing*2));
 
     // add main elements to menu
     motorMenu.addElement(motorScrollBar);
 
     // define add motor menu
-    addMotorMenu = new menu(new bounds(width/2-width/10, height/2-height/10, width/5, height/5));
-    submitMotorButton = new button(new bounds(width/2 - width/40, height/2 + height/10, width/20, height/20), "Add Motor");
-    addMotorButton = new button(new bounds(width/5 - (90+marginSpacing), marginSpacing, 90, 40), "Add Motor");
-    motorNameBox = new textArea(addMotorMenu.bounds.copyDimensions().addSize(-width/30, -width/30).addPosition(width/60, height/30));
+    addMotorMenu = new menu(new bounds(screenMenuW/2-screenMenuW/10, screenMenuH/2-screenMenuH/10, screenMenuW/5, screenMenuH/5));
+    submitMotorButton = new button(new bounds(screenMenuW/2 - screenMenuW/40, screenMenuH/2 + screenMenuH/10, screenMenuW/20, screenMenuH/20), "Add Motor");
+    addMotorButton = new button(new bounds(screenMenuW/5 - (90+marginSpacing), marginSpacing, 90, 40), "Add Motor");
+    motorNameBox = new textArea(addMotorMenu.bounds.copyDimensions().addSize(-screenMenuW/30, -screenMenuW/30).addPosition(screenMenuW/60, screenMenuH/30));
     
     motorNameBox.textInput.style('text-align', 'center');
     motorNameBox.textInput.style('font-size', '30px');
@@ -142,7 +145,7 @@ function initializeUI(){
     addMotorMenu.hide();
 
     // define and style subsystem title
-    subsystemTitleInput = new textArea(new bounds(width/2 - width/10, marginSpacing, width/5, height / 8));
+    subsystemTitleInput = new textArea(new bounds(screenMenuW/2 - screenMenuW/10, marginSpacing, screenMenuW/5, screenMenuH / 8));
     subsystemTitleInput.textInput.style('text-align', 'center');
     subsystemTitleInput.textInput.style('font-size', '50px');
     subsystemTitleInput.textInput.style('color', `rgba(${curColors.contrast})`);
@@ -150,10 +153,19 @@ function initializeUI(){
     subsystemTitleInput.textInput.value("Subsystem");
 
     // define and style save button
-    saveSubsystemFilesButton = new button(new bounds(width/2-width/15, marginSpacing*3+height/8, width/7.5, height/15), "Save");
+    saveSubsystemFilesButton = new button(new bounds(screenMenuW/2-screenMenuW/15, marginSpacing*3+screenMenuH/8, screenMenuW/7.5, screenMenuH/15), "Save");
     saveSubsystemFilesButton.onPress(()=>{
         fileManager.saveAllFiles(getSubsystem());
     });
+    
+    for(let e of element.allElements){
+        if(e != screenMenu) screenMenu.addElement(e);
+    }
+
+    screenMenu.bounds.setSize(width, height);
+
+    // add filler motor tab
+    motorScrollBar.addTab(constructMotorMenu("Example"));
 }
 
 /**
@@ -162,7 +174,6 @@ function initializeUI(){
  * @returns {menu} the new created menu
  */
 function constructMotorMenu(motorName){
-    
     numMotors ++;
 
     // define basic UI elements
@@ -294,6 +305,9 @@ function constructMotorMenu(motorName){
     newMotorMenu.addElement(configOrLogScrollBar);
     newMotorMenu.addElement(removeButton);
     newMotorMenu.addElement(titleChangeTextBox);
+    
+    windowResized();
+
     return newMotorMenu;
 }
 
@@ -506,6 +520,17 @@ class bounds{
         this.maxY = this.y + this.h;
         return this;
     }
+
+    /**
+     * Updates the relative position of all bounds folowers
+     */
+    updateFolowers(){
+        for(let f of this.followers){
+            f.updateRelativePosition(this.x, this.y);
+            f.updateRelativeSize(this.w, this.h);
+        }
+        
+    }
     
     /**
      * Add to the current position
@@ -613,7 +638,7 @@ class bounds{
 
 /**Class to link one bounds object to another so it follows its position and size changes */
 class boundsFollower{
-    /**
+/**
      * Creates an instance of boundsFollower
      * @param {bounds} bounds The bounds object to follow
      * @param {bounds} boundsToFollow The bounds object that should be followed
@@ -621,8 +646,14 @@ class boundsFollower{
     constructor(bounds, boundsToFollow){
         this.bounds = bounds;
         this.boundsToFollow = boundsToFollow;
-        this.offsetX = this.bounds.x - this.boundsToFollow.x;
-        this.offsetY = this.bounds.y - this.boundsToFollow.y;
+
+        this.baseOffsetX = this.bounds.x - this.boundsToFollow.x;
+        this.baseOffsetY = this.bounds.y - this.boundsToFollow.y;
+        this.baseParentW = this.boundsToFollow.w;
+        this.baseParentH = this.boundsToFollow.h;
+        this.baseChildW = this.bounds.w;
+        this.baseChildH = this.bounds.h;
+
         this.bounds.follower = this;
     }
 
@@ -632,14 +663,14 @@ class boundsFollower{
      * @param {number} newH The new height of the followed bounds
      */
     updateRelativeSize(newW, newH){
-        this.wScale = newW / this.boundsToFollow.w;
-        this.hScale = newH / this.boundsToFollow.h;
+        const scaleW = this.baseParentW <= 0 ? 1 : newW / this.baseParentW;
+        const scaleH = this.baseParentH <= 0 ? 1 : newH / this.baseParentH;
 
-        this.offsetX *= this.wScale;
-        this.offsetY *= this.hScale;
-
-        this.bounds.setSize(this.bounds.w * this.wScale, this.bounds.h * this.hScale)
-        this.bounds.setPosition(this.boundsToFollow.x + this.offsetX, this.boundsToFollow.y + this.offsetY)
+        this.bounds.setSize(this.baseChildW * scaleW, this.baseChildH * scaleH);
+        this.bounds.setPosition(
+            this.boundsToFollow.x + this.baseOffsetX * scaleW,
+            this.boundsToFollow.y + this.baseOffsetY * scaleH
+        );
     }
 
     /**
@@ -648,8 +679,13 @@ class boundsFollower{
      * @param {number} newY The new y position of the followed bounds
      */
     updateRelativePosition(newX, newY){
-        this.bounds.x = newX + this.offsetX;
-        this.bounds.y = newY + this.offsetY;
+        const scaleW = this.baseParentW <= 0 ? 1 : this.boundsToFollow.w / this.baseParentW;
+        const scaleH = this.baseParentH <= 0 ? 1 : this.boundsToFollow.h / this.baseParentH;
+
+        this.bounds.setPosition(
+            newX + this.baseOffsetX * scaleW,
+            newY + this.baseOffsetY * scaleH
+        );
     }
 }
 
@@ -700,7 +736,8 @@ class element{
     static right=1;
     static up=2;
     static down=3;
-    static allEllements = [];
+    static allElements = [];
+    static newElements = [];
 
     /**
      * Creates an instance of element
@@ -712,7 +749,8 @@ class element{
         this.isVisible = true;
         this.currentAnimation = undefined;
         this.boundElements = [];
-        element.allEllements.push(this);
+        element.allElements.push(this);
+        element.newElements.push(this);
     }
     
     /**
@@ -811,8 +849,8 @@ class element{
      * Draw all visible elements
      */
     static updateAllElements(){
-        for(let e of element.allEllements){
-            if(e.isVisible == true) e.draw();
+        for(let e of element.allElements){
+            if(e.isVisible == true && e != screenMenu) e.draw();
         }
     }
 
